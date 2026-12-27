@@ -18,6 +18,7 @@ export interface Produk {
   jenis_visual: JenisVisual
   spesial: boolean
   status: "ready" | "habis"
+  stok?: number | null
   foto_url: string
   deskripsi: string
   urutan: number

@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react"
 import {
+  adminAturStok,
   adminAturToko,
   adminBatalkanPesanan,
   adminDaftarProduk,
@@ -75,6 +76,7 @@ const EMPTY_FORM: Partial<AdminProduk> = {
   wajib_varian: false,
   spesial: false,
   status: "ready",
+  stok: null,
   aktif: true,
   foto_url: "",
   drive_file_id: "",
@@ -103,6 +105,11 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
 
   const [produkList, setProdukList] = useState<AdminProduk[]>([])
   const [menuQuery, setMenuQuery] = useState("")
+  const [menuCatFilter, setMenuCatFilter] = useState<
+    "Semua" | "Makanan Berat" | "Gorengan & Camilan" | "Minuman" | "Perlu Restok"
+  >("Semua")
+  const [stokSavingId, setStokSavingId] = useState<string | null>(null)
+  const [stokDrafts, setStokDrafts] = useState<Record<string, string>>({})
   const [editingProduk, setEditingProduk] = useState<Partial<AdminProduk> | null>(null)
   const [varianText, setVarianText] = useState("")
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
@@ -184,16 +191,60 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
     if (session) loadAll()
   }, [session, loadAll])
 
+  const isPerluRestok = (p: AdminProduk) =>
+    p.status === "habis" || (typeof p.stok === "number" && p.stok <= 5)
+
+  const menuCatCounts = useMemo(() => {
+    return {
+      Semua: produkList.length,
+      "Makanan Berat": produkList.filter((p) => p.kategori === "Makanan Berat").length,
+      "Gorengan & Camilan": produkList.filter((p) => p.kategori === "Gorengan & Camilan").length,
+      Minuman: produkList.filter((p) => p.kategori === "Minuman").length,
+      "Perlu Restok": produkList.filter(isPerluRestok).length,
+    }
+  }, [produkList])
+
   const filteredProduk = useMemo(() => {
     const q = menuQuery.trim().toLowerCase()
-    if (!q) return produkList
-    return produkList.filter(
-      (p) =>
+    return produkList.filter((p) => {
+      if (menuCatFilter === "Perlu Restok" && !isPerluRestok(p)) return false
+      if (
+        menuCatFilter !== "Semua" &&
+        menuCatFilter !== "Perlu Restok" &&
+        p.kategori !== menuCatFilter
+      ) {
+        return false
+      }
+      if (!q) return true
+      return (
         p.nama.toLowerCase().includes(q) ||
         p.id.toLowerCase().includes(q) ||
         p.kategori.toLowerCase().includes(q)
-    )
-  }, [produkList, menuQuery])
+      )
+    })
+  }, [produkList, menuQuery, menuCatFilter])
+
+  const handleSaveStok = async (p: AdminProduk, nextStok: number | null) => {
+    if (!session) return
+    const normalized = nextStok === null ? null : Math.max(0, Math.floor(nextStok))
+    setStokSavingId(p.id)
+    try {
+      const res = await adminAturStok(session.token, p.id, normalized)
+      setStokDrafts((prev) => {
+        const next = { ...prev }
+        delete next[p.id]
+        return next
+      })
+      const label =
+        res.stok === null ? "Unlimited" : `${res.stok} (${res.status.toUpperCase()})`
+      flash("ok", `Stok ${p.nama} → ${label}`)
+      await loadAll()
+    } catch (err) {
+      flash("err", err instanceof Error ? err.message : "Gagal memperbarui stok.")
+    } finally {
+      setStokSavingId(null)
+    }
+  }
 
   // Statistik kelengkapan data toko
   const readyCount = useMemo(
@@ -312,6 +363,10 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
         nama: editingProduk.nama.trim(),
         kategori: (editingProduk.kategori || "Makanan Berat") as KategoriMenu,
         harga: Number(editingProduk.harga || 0),
+        stok:
+          editingProduk.stok === null || editingProduk.stok === undefined
+            ? null
+            : Math.max(0, Math.floor(Number(editingProduk.stok))),
         varian: varianArr,
       })
       setEditingProduk(null)
@@ -667,6 +722,23 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
                       {formatRupiah(laporan?.total_biaya_packing || 0)}
                     </strong>
                   </li>
+                  <li className="flex items-center justify-between rounded-xl bg-[#0b1710] px-3 py-2.5">
+                    <span>Pantauan Stok (Habis / ≤5)</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuCatFilter("Perlu Restok")
+                        setTab("menu")
+                      }}
+                      className={`cursor-pointer font-bold underline decoration-dotted underline-offset-2 ${
+                        menuCatCounts["Perlu Restok"] > 0 ? "text-[#ffb4ac]" : "text-[#72e0a5]"
+                      }`}
+                    >
+                      {menuCatCounts["Perlu Restok"] > 0
+                        ? `${menuCatCounts["Perlu Restok"]} perlu restok →`
+                        : "Semua aman"}
+                    </button>
+                  </li>
                 </ul>
               </div>
             </div>
@@ -786,64 +858,208 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
               </button>
             </div>
 
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  "Semua",
+                  "Makanan Berat",
+                  "Gorengan & Camilan",
+                  "Minuman",
+                  "Perlu Restok",
+                ] as const
+              ).map((cat) => {
+                const active = menuCatFilter === cat
+                const count = menuCatCounts[cat]
+                const isWarn = cat === "Perlu Restok" && count > 0
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setMenuCatFilter(cat)}
+                    className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+                      active
+                        ? "border-[#d4a853] bg-[#d4a853] text-[#0b1710]"
+                        : isWarn
+                        ? "border-[#dc4c3f]/50 bg-[#dc4c3f]/15 text-[#ffb4ac] hover:border-[#dc4c3f]"
+                        : "border-white/15 bg-[#122419] text-[#dbe5de] hover:border-[#d4a853]/60"
+                    }`}
+                  >
+                    {cat === "Perlu Restok" ? "Habis / Menipis" : cat} ({count})
+                  </button>
+                )
+              })}
+            </div>
+
+            {filteredProduk.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-xs text-[#a7b8ad]">
+                Tidak ada menu pada filter ini.
+              </div>
+            ) : (
             <div className="grid gap-3 sm:grid-cols-2">
-              {filteredProduk.map((p) => (
+              {filteredProduk.map((p) => {
+                const hasStok = typeof p.stok === "number"
+                const isHabis = p.status === "habis" || (hasStok && p.stok! <= 0)
+                const isLow = !isHabis && hasStok && p.stok! <= 5
+                const isSaving = stokSavingId === p.id
+                const draftVal =
+                  stokDrafts[p.id] !== undefined
+                    ? stokDrafts[p.id]
+                    : hasStok
+                    ? String(p.stok)
+                    : ""
+                return (
                 <div
                   key={p.id}
-                  className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#122419] p-3"
+                  className="flex flex-col gap-2.5 rounded-2xl border border-white/10 bg-[#122419] p-3"
                 >
-                  <img
-                    src={getDishArt(p.id, p.jenis_visual, p.foto_url)}
-                    alt={p.nama}
-                    referrerPolicy="no-referrer"
-                    className="h-14 w-14 shrink-0 rounded-xl bg-[#0b1710] object-contain p-1"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] font-bold text-[#a7b8ad]">{p.id}</span>
-                      {p.spesial && <Sparkles className="h-3 w-3 text-[#d4a853]" />}
-                      {!p.aktif && (
-                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-[#a7b8ad]">
-                          Nonaktif
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={getDishArt(p.id, p.jenis_visual, p.foto_url)}
+                      alt={p.nama}
+                      referrerPolicy="no-referrer"
+                      className="h-14 w-14 shrink-0 rounded-xl bg-[#0b1710] object-contain p-1"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-bold text-[#a7b8ad]">{p.id}</span>
+                        {p.spesial && <Sparkles className="h-3 w-3 text-[#d4a853]" />}
+                        {!p.aktif && (
+                          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-[#a7b8ad]">
+                            Nonaktif
+                          </span>
+                        )}
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
+                            isHabis
+                              ? "bg-[#dc4c3f]/25 text-[#ffb4ac]"
+                              : isLow
+                              ? "bg-[#d4a853]/25 text-[#f0d592]"
+                              : hasStok
+                              ? "bg-[#1e6b45]/40 text-[#9cf5c2]"
+                              : "bg-white/10 text-[#dbe5de]"
+                          }`}
+                        >
+                          {isHabis
+                            ? hasStok
+                              ? `Habis (0)`
+                              : "Habis"
+                            : isLow
+                            ? `Menipis: ${p.stok}`
+                            : hasStok
+                            ? `Stok: ${p.stok}`
+                            : "Unlimited"}
                         </span>
-                      )}
+                      </div>
+                      <h4 className="truncate text-sm font-bold">{p.nama}</h4>
+                      <p className="text-xs font-semibold text-[#d4a853]">
+                        {formatRupiah(p.harga)}
+                        {p.satuan ? `/${p.satuan}` : ""} •{" "}
+                        <span className="text-[#a7b8ad]">{p.kategori}</span>
+                      </p>
                     </div>
-                    <h4 className="truncate text-sm font-bold">{p.nama}</h4>
-                    <p className="text-xs font-semibold text-[#d4a853]">
-                      {formatRupiah(p.harga)}
-                      {p.satuan ? `/${p.satuan}` : ""} •{" "}
-                      <span className="text-[#a7b8ad]">{p.kategori}</span>
-                    </p>
+                    <div className="flex flex-col gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleQuickToggle(
+                            p,
+                            { status: p.status === "ready" ? "habis" : "ready" },
+                            `${p.nama} → ${p.status === "ready" ? "HABIS" : "READY"}`
+                          )
+                        }
+                        className={`cursor-pointer rounded-lg px-2.5 py-1 text-[10px] font-bold ${
+                          p.status === "ready"
+                            ? "bg-[#1e6b45]/40 text-[#9cf5c2]"
+                            : "bg-[#dc4c3f]/30 text-[#ffb4ac]"
+                        }`}
+                      >
+                        {p.status === "ready" ? "Ready" : "Habis"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEdit(p)}
+                        className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/15 bg-[#0b1710] px-2.5 py-1 text-[10px] font-semibold hover:border-[#d4a853]"
+                      >
+                        <Edit3 className="h-3 w-3" /> Edit
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex flex-col gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleQuickToggle(
-                          p,
-                          { status: p.status === "ready" ? "habis" : "ready" },
-                          `${p.nama} → ${p.status === "ready" ? "HABIS" : "READY"}`
-                        )
-                      }
-                      className={`cursor-pointer rounded-lg px-2.5 py-1 text-[10px] font-bold ${
-                        p.status === "ready"
-                          ? "bg-[#1e6b45]/40 text-[#9cf5c2]"
-                          : "bg-[#dc4c3f]/30 text-[#ffb4ac]"
-                      }`}
-                    >
-                      {p.status === "ready" ? "Ready" : "Habis"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEdit(p)}
-                      className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/15 bg-[#0b1710] px-2.5 py-1 text-[10px] font-semibold hover:border-[#d4a853]"
-                    >
-                      <Edit3 className="h-3 w-3" /> Edit
-                    </button>
+
+                  {/* Kontrol Stok Cepat */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#a7b8ad]">
+                      Atur Stok
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isSaving || !hasStok || p.stok! <= 0}
+                        onClick={() => handleSaveStok(p, (p.stok ?? 0) - 1)}
+                        className="cursor-pointer rounded-lg border border-white/15 bg-[#0b1710] px-2 py-1 text-[11px] font-bold text-[#faf5ea] hover:border-[#d4a853] disabled:opacity-40"
+                      >
+                        -1
+                      </button>
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="∞"
+                        value={draftVal}
+                        onChange={(e) =>
+                          setStokDrafts((prev) => ({ ...prev, [p.id]: e.target.value }))
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault()
+                            const v = draftVal.trim()
+                            handleSaveStok(p, v === "" ? null : Number(v))
+                          }
+                        }}
+                        className="w-14 rounded-lg border border-white/15 bg-[#0b1710] px-2 py-1 text-center text-[11px] font-bold text-[#faf5ea] focus:border-[#d4a853] focus:outline-none"
+                        aria-label={`Stok ${p.nama}`}
+                      />
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => {
+                          const v = draftVal.trim()
+                          handleSaveStok(p, v === "" ? null : Number(v))
+                        }}
+                        className="cursor-pointer rounded-lg bg-[#d4a853] px-2 py-1 text-[10px] font-extrabold text-[#0b1710] hover:bg-[#e1ba68] disabled:opacity-50"
+                      >
+                        {isSaving ? "..." : "Set"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => handleSaveStok(p, (p.stok ?? 0) + 1)}
+                        className="cursor-pointer rounded-lg border border-white/15 bg-[#0b1710] px-2 py-1 text-[11px] font-bold text-[#9cf5c2] hover:border-[#9cf5c2] disabled:opacity-40"
+                      >
+                        +1
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => handleSaveStok(p, (p.stok ?? 0) + 5)}
+                        className="cursor-pointer rounded-lg border border-white/15 bg-[#0b1710] px-2 py-1 text-[11px] font-bold text-[#9cf5c2] hover:border-[#9cf5c2] disabled:opacity-40"
+                      >
+                        +5
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSaving || !hasStok}
+                        title="Set Unlimited (tanpa batas stok)"
+                        onClick={() => handleSaveStok(p, null)}
+                        className="cursor-pointer rounded-lg border border-white/15 bg-[#0b1710] px-2 py-1 text-[11px] font-bold text-[#dbe5de] hover:border-[#d4a853] disabled:opacity-40"
+                      >
+                        ∞
+                      </button>
+                    </div>
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
+            )}
           </div>
         )}
 
@@ -1223,6 +1439,25 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
                   className="mt-1 w-full rounded-xl border border-white/15 bg-[#0b1710] px-3 py-2 text-xs text-[#faf5ea]"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#a7b8ad]">
+                Stok Tersedia (kosongkan = Unlimited, 0 = otomatis Habis)
+              </label>
+              <input
+                type="number"
+                min={0}
+                placeholder="Kosongkan untuk Unlimited"
+                value={editingProduk.stok === null || editingProduk.stok === undefined ? "" : editingProduk.stok}
+                onChange={(e) =>
+                  setEditingProduk((p) => ({
+                    ...p,
+                    stok: e.target.value === "" ? null : Math.max(0, Math.floor(Number(e.target.value))),
+                  }))
+                }
+                className="mt-1 w-full rounded-xl border border-white/15 bg-[#0b1710] px-3 py-2 text-xs text-[#faf5ea]"
+              />
             </div>
 
             <div>

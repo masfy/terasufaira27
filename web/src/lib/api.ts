@@ -178,7 +178,14 @@ async function callGas<T>(
 // PUBLIC APIs
 // ----------------------------------------------------------------------------
 export async function fetchMenu(): Promise<MenuResponse> {
-  return callGas<MenuResponse>("ambil_menu")
+  const res = await callGas<MenuResponse>("ambil_menu")
+  return {
+    ...res,
+    produk: (res.produk || []).map((p) => ({
+      ...p,
+      stok: typeof p.stok === "number" ? p.stok : null,
+    })),
+  }
 }
 
 export async function fetchPaymentInfo(): Promise<PaymentInfoMap> {
@@ -340,6 +347,7 @@ export async function adminDaftarProduk(token: string): Promise<{ produk: AdminP
       jenis_visual: String(p.jenis_visual || "piring") === "gelas" ? "gelas" : "piring",
       spesial: isBoolTrue(p.spesial),
       status: String(p.status || "ready") === "habis" ? "habis" : "ready",
+      stok: typeof p.stok === "number" ? p.stok : p.stok !== null && p.stok !== undefined && p.stok !== "" && Number.isFinite(Number(p.stok)) ? Number(p.stok) : null,
       aktif: isBoolTrue(p.aktif),
       foto_url: String(p.foto_url || ""),
       drive_file_id: String(p.drive_file_id || ""),
@@ -366,6 +374,21 @@ export async function adminSimpanProduk(
       ...produk,
       varian: varianStr,
       jenis_visual: produk.kategori === "Minuman" ? "gelas" : "piring",
+    },
+    token
+  )
+}
+
+export async function adminAturStok(
+  token: string,
+  produkId: string,
+  stok: number | null
+): Promise<{ produk_id: string; stok: number | null; status: "ready" | "habis" }> {
+  return callGas(
+    "admin_atur_stok",
+    {
+      produk_id: produkId,
+      stok,
     },
     token
   )

@@ -68,7 +68,10 @@ export function MenuSection({
   }, [produk, activeTab, query])
 
   const handleAddClick = (p: Produk) => {
-    if (!tokoBuka || p.status === "habis") return
+    const qty = qtyByProdukId.get(p.id) || 0
+    const isHabis = p.status === "habis" || (typeof p.stok === "number" && p.stok <= 0)
+    if (!tokoBuka || isHabis) return
+    if (typeof p.stok === "number" && qty >= p.stok) return
     if (p.wajib_varian && p.varian.length > 0) {
       setVariantTarget(p)
       return
@@ -155,7 +158,9 @@ export function MenuSection({
         <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
           {filtered.map((p) => {
             const qty = qtyByProdukId.get(p.id) || 0
-            const isHabis = p.status === "habis"
+            const hasStok = typeof p.stok === "number"
+            const isHabis = p.status === "habis" || (hasStok && p.stok! <= 0)
+            const stokPenuh = hasStok && qty >= p.stok!
             const isBerat = p.kategori === "Makanan Berat"
 
             return (
@@ -176,6 +181,18 @@ export function MenuSection({
                   {isHabis && (
                     <span className="rounded-full bg-[#dc4c3f]/25 px-2 py-0.5 text-[10px] font-bold uppercase text-[#ffb4ac]">
                       Habis
+                    </span>
+                  )}
+                  {!isHabis && hasStok && (
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                        p.stok! <= 5
+                          ? "bg-[#d4a853]/25 text-[#f0d592]"
+                          : "bg-[#1e6b45]/40 text-[#b9ebd0]"
+                      )}
+                    >
+                      {p.stok! <= 5 ? `Sisa ${p.stok}` : `Stok ${p.stok}`}
                     </span>
                   )}
                   {!isHabis && p.wajib_varian && (
@@ -264,10 +281,10 @@ export function MenuSection({
                         </span>
                         <button
                           type="button"
-                          disabled={!tokoBuka}
+                          disabled={!tokoBuka || stokPenuh}
                           onClick={() => onUpdateQty(p.id, "", 1)}
                           aria-label={`Tambah ${p.nama}`}
-                          className="grid h-6 w-6 cursor-pointer place-items-center rounded-lg bg-[#d4a853] text-[#0b1710] transition hover:bg-[#e1ba68] disabled:opacity-50"
+                          className="grid h-6 w-6 cursor-pointer place-items-center rounded-lg bg-[#d4a853] text-[#0b1710] transition hover:bg-[#e1ba68] disabled:cursor-not-allowed disabled:opacity-45"
                         >
                           <Plus className="h-3 w-3" />
                         </button>

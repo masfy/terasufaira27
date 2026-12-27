@@ -57,7 +57,8 @@ export function SearchModal({
   if (!open) return null
 
   const handleSelectAdd = (p: Produk) => {
-    if (!tokoBuka || p.status === "habis") return
+    const isHabis = p.status === "habis" || (typeof p.stok === "number" && p.stok <= 0)
+    if (!tokoBuka || isHabis) return
     if (p.wajib_varian && p.varian.length > 0) {
       setVariantTarget(p)
       return
@@ -166,7 +167,8 @@ export function SearchModal({
             ) : (
               <ul className="space-y-2">
                 {results.map((p) => {
-                  const isHabis = p.status === "habis"
+                  const hasStok = typeof p.stok === "number"
+                  const isHabis = p.status === "habis" || (hasStok && p.stok! <= 0)
                   return (
                     <li
                       key={p.id}
@@ -188,6 +190,15 @@ export function SearchModal({
                         <p className="truncate text-[11px] text-[#a7b8ad]">
                           {p.kategori}
                           {p.kelompok ? ` • ${p.kelompok}` : ""}
+                          {!isHabis && hasStok ? (
+                            <span
+                              className={`ml-1.5 font-bold ${
+                                p.stok! <= 5 ? "text-[#f0d592]" : "text-[#9cf5c2]"
+                              }`}
+                            >
+                              • {p.stok! <= 5 ? `Sisa ${p.stok}` : `Stok ${p.stok}`}
+                            </span>
+                          ) : null}
                         </p>
                         <p className="text-xs font-extrabold text-[#d4a853]">
                           {formatRupiah(p.harga)}
