@@ -503,13 +503,20 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 pt-4">
-        <div className="mb-3 hidden items-center justify-between text-xs sm:flex">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <button
             type="button"
             onClick={() => onNavigate("/")}
-            className="inline-flex cursor-pointer items-center gap-1.5 text-[#a7b8ad] hover:text-[#d4a853]"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-[#122419] px-3 py-1.5 text-xs font-bold text-[#faf5ea] transition hover:border-[#d4a853] hover:text-[#d4a853]"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Lihat Menu Pembeli
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate("/dapur")}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#d4a853]/40 bg-[#d4a853]/15 px-3 py-1.5 text-xs font-bold text-[#f0d592] transition hover:bg-[#d4a853]/25 sm:hidden"
+          >
+            <ChefHat className="h-3.5 w-3.5" /> Ke Dapur
           </button>
         </div>
 

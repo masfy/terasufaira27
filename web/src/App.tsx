@@ -258,12 +258,14 @@ export function App() {
             </div>
           </button>
 
-          <nav className="hidden items-center gap-6 text-xs font-semibold uppercase tracking-wider sm:flex">
+          <nav className="hidden items-center gap-2 text-xs font-semibold uppercase tracking-wider sm:flex">
             <button
               type="button"
               onClick={() => scrollToSection("spesial")}
-              className={`cursor-pointer uppercase transition hover:text-[#d4a853] ${
-                activeSection === "spesial" ? "text-[#d4a853]" : "text-[#dbe5de]"
+              className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold uppercase transition ${
+                activeSection === "spesial"
+                  ? "border-[#d4a853] bg-[#d4a853] text-[#0b1710]"
+                  : "border-white/15 bg-[#122419] text-[#faf5ea] hover:border-[#d4a853] hover:text-[#d4a853]"
               }`}
             >
               Spesial
@@ -271,8 +273,10 @@ export function App() {
             <button
               type="button"
               onClick={() => scrollToSection("menu")}
-              className={`cursor-pointer uppercase transition hover:text-[#d4a853] ${
-                activeSection === "menu" ? "text-[#d4a853]" : "text-[#dbe5de]"
+              className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold uppercase transition ${
+                activeSection === "menu"
+                  ? "border-[#d4a853] bg-[#d4a853] text-[#0b1710]"
+                  : "border-white/15 bg-[#122419] text-[#faf5ea] hover:border-[#d4a853] hover:text-[#d4a853]"
               }`}
             >
               Daftar Menu

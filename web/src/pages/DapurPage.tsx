@@ -346,7 +346,7 @@ export function DapurPage({ onNavigate }: DapurPageProps) {
           <button
             type="button"
             onClick={() => onNavigate("/")}
-            className="inline-flex cursor-pointer items-center gap-1.5 text-[#a7b8ad] hover:text-[#d4a853]"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-[#122419] px-3 py-1.5 text-xs font-bold text-[#faf5ea] transition hover:border-[#d4a853] hover:text-[#d4a853]"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Menu Pembeli
           </button>
