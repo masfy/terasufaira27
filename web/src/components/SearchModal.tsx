@@ -78,7 +78,7 @@ export function SearchModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Bar */}
-        <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">
+        <div className="flex shrink-0 items-center gap-3 border-b border-white/10 px-4 py-3.5">
           <Search className="h-5 w-5 shrink-0 text-[#d4a853]" />
           <input
             ref={inputRef}
@@ -99,26 +99,31 @@ export function SearchModal({
         </div>
 
         {/* Category Quick Filters */}
-        <div className="flex gap-2 overflow-x-auto border-b border-white/10 px-4 py-2.5 [scrollbar-width:none]">
-          {QUICK_CATS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setCat(c)}
-              className={`shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-bold transition ${
-                cat === c
-                  ? "border-[#d4a853] bg-[#d4a853] text-[#0b1710]"
-                  : "border-white/15 bg-[#122419] text-[#dbe5de] hover:border-[#d4a853]/50"
-              }`}
-            >
-              {c}
-            </button>
-          ))}
+        <div className="shrink-0 border-b border-white/10 bg-[#0c1a12] px-4 py-3">
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-[#a7b8ad]">
+            Pilih Jenis Menu
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {QUICK_CATS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCat(c)}
+                className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+                  cat === c
+                    ? "border-[#d4a853] bg-[#d4a853] text-[#0b1710] shadow-sm"
+                    : "border-white/20 bg-[#152a1e] text-[#faf5ea] hover:border-[#d4a853]/60"
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Variant Picker Inside Search */}
         {variantTarget ? (
-          <div className="p-5">
+          <div className="min-h-0 flex-1 overflow-y-auto p-5">
             <p className="text-sm font-bold text-[#faf5ea]">
               Pilih Varian {variantTarget.nama}
             </p>
@@ -150,7 +155,7 @@ export function SearchModal({
             </button>
           </div>
         ) : (
-          <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+          <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
             <p className="mb-2 px-1 text-[11px] font-semibold text-[#a7b8ad]">
               {results.length} menu ditemukan
             </p>

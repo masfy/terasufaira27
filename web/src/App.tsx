@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
+import { ScrollTrigger } from "gsap/ScrollTrigger"
 import {
   ChefHat,
   Download,
@@ -104,15 +105,21 @@ export function App() {
   const scrollToSection = (section: "spesial" | "menu") => {
     setCartOpen(false)
     setSearchOpen(false)
+    setStaffMenuOpen(false)
     setActiveSection(section)
+    ScrollTrigger.getAll().forEach((st) => st.getTween(true)?.kill())
     if (section === "spesial") {
-      window.scrollTo({ top: 0, behavior: "smooth" })
+      window.scrollTo(0, 0)
       return
     }
     const target = document.getElementById("menu")
     if (target) {
       const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 72)
-      window.scrollTo({ top, behavior: "smooth" })
+      window.scrollTo(0, top)
+      requestAnimationFrame(() => {
+        const y = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 72)
+        window.scrollTo(0, y)
+      })
     }
   }
 

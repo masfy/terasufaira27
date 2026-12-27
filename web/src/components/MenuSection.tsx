@@ -111,7 +111,7 @@ export function MenuSection({
       </div>
 
       {/* Category Filter Pills */}
-      <div className="mt-7 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none]">
+      <div className="mt-7 flex flex-wrap gap-2 pb-1">
         {FILTER_TABS.map((tab) => {
           const active = activeTab === tab
           return (
