@@ -1,0 +1,14 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+dist-ssr
+
+# Local env files (do not commit secrets/URLs)
+.env.local
+.env.*.local
+
+# Logs & OS
+*.log
+.DS_Store

@@ -1,0 +1,21 @@
+{
+  "name": "Dapur Teras Ufaira",
+  "short_name": "Dapur TU",
+  "description": "Layar antrean pesanan dapur Teras Ufaira dengan notifikasi.",
+  "start_url": "/dapur",
+  "display": "standalone",
+  "background_color": "#0b1710",
+  "theme_color": "#0b1710",
+  "icons": [
+    {
+      "src": "/logo-teras-ufaira.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo-teras-ufaira.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
