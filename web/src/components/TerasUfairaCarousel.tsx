@@ -32,8 +32,8 @@ export function TerasUfairaCarousel({
     <section id="spesial" aria-label="Menu Spesial Teras Ufaira" className="relative">
       <DishOrbitCarousel
         dishes={dishes}
-        height="100svh"
-        loop
+        height="calc(100svh - 64px)"
+        loop={false}
         onPlay={(_dish, idx) => {
           const entry = entries[idx]
           if (entry) setPreview(entry)

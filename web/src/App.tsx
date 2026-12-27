@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useState } from "react"
-import { Download, RefreshCw, Search, ShoppingBag, Sparkles, UtensilsCrossed } from "lucide-react"
+import {
+  ChefHat,
+  Download,
+  LogIn,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  UtensilsCrossed,
+  X,
+} from "lucide-react"
 import {
   PACKING_FEE_DEFAULT,
   formatRupiah,
@@ -57,6 +68,7 @@ export function App() {
   const [cart, setCart] = useState<CartItem[]>([])
   const [cartOpen, setCartOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [staffMenuOpen, setStaffMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState<"spesial" | "menu">("spesial")
   const [installPrompt, setInstallPrompt] = useState<
     (Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }) | null
@@ -274,6 +286,16 @@ export function App() {
 
             <button
               type="button"
+              onClick={() => setStaffMenuOpen(true)}
+              aria-label="Login Staf Admin dan Dapur"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-[#122419] px-3 text-xs font-bold text-[#dbe5de] transition hover:border-[#d4a853] hover:text-[#d4a853]"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Staf</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Cari menu"
               className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-white/15 bg-[#122419] text-[#faf5ea] transition hover:border-[#d4a853] hover:text-[#d4a853]"
@@ -467,6 +489,65 @@ export function App() {
         tokoBuka={tokoBuka}
         onAdd={handleAdd}
       />
+
+      {/* Staff Login Switcher Modal (Admin / Dapur) */}
+      {staffMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pilih Login Staf"
+          onClick={() => setStaffMenuOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-xs rounded-3xl border border-white/15 bg-[#0f2017] p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setStaffMenuOpen(false)}
+              aria-label="Tutup menu staf"
+              className="absolute right-4 top-4 grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-white/10 text-[#faf5ea] hover:bg-white/20"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <h3 className="text-base font-extrabold text-[#d4a853]">Login Staf</h3>
+            <p className="mt-1 text-xs text-[#a7b8ad]">
+              Pilih halaman pengelolaan Teras Ufaira.
+            </p>
+            <div className="mt-4 space-y-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setStaffMenuOpen(false)
+                  navigate("/admin")
+                }}
+                className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-[#d4a853]/35 bg-[#122419] px-4 py-3 text-left transition hover:border-[#d4a853] hover:bg-[#1a3324]"
+              >
+                <ShieldCheck className="h-5 w-5 shrink-0 text-[#d4a853]" />
+                <div>
+                  <div className="text-sm font-bold text-[#faf5ea]">Panel Admin</div>
+                  <div className="text-[11px] text-[#a7b8ad]">Menu, foto, toko &amp; laporan</div>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStaffMenuOpen(false)
+                  navigate("/dapur")
+                }}
+                className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-[#3ddc84]/35 bg-[#122419] px-4 py-3 text-left transition hover:border-[#3ddc84] hover:bg-[#163022]"
+              >
+                <ChefHat className="h-5 w-5 shrink-0 text-[#72e0a5]" />
+                <div>
+                  <div className="text-sm font-bold text-[#faf5ea]">Layar Dapur (Koki)</div>
+                  <div className="text-[11px] text-[#a7b8ad]">Antrean pesanan &amp; notifikasi</div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Floating Active Order Status Tracker */}
       {lastOrder && !cartOpen && (

@@ -1,6 +1,6 @@
 // Service Worker ringan untuk mendukung instalasi PWA (Android & iOS)
 // Strategi network-first agar data API Apps Script selalu terbaru.
-const CACHE_NAME = "teras-ufaira-pwa-v1"
+const CACHE_NAME = "teras-ufaira-pwa-v2"
 const STATIC_ASSETS = [
   "/",
   "/manifest.webmanifest",
