@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import {
   X,
   Minus,
@@ -64,6 +64,15 @@ export function CartDrawer({
   const [error, setError] = useState("")
   const [paymentInfo, setPaymentInfo] = useState<PaymentInfoMap | null>(null)
 
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [open, onClose])
+
   if (!open) return null
 
   const foodItems = cart.filter((it) => it.produk.jenis_visual === "piring")
@@ -123,14 +132,14 @@ export function CartDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label="Keranjang Piring dan Gelas"
       onClick={onClose}
     >
       <aside
-        className="relative flex h-full w-full max-w-md flex-col border-l border-white/15 bg-[#0d1c13] text-[#faf5ea] shadow-2xl"
+        className="relative flex max-h-[90svh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0d1c13] text-[#faf5ea] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

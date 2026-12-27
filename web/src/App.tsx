@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { RefreshCw, Search, ShoppingBag, Sparkles, UtensilsCrossed } from "lucide-react"
+import { Download, RefreshCw, Search, ShoppingBag, Sparkles, UtensilsCrossed } from "lucide-react"
 import {
   PACKING_FEE_DEFAULT,
   formatRupiah,
@@ -57,8 +57,59 @@ export function App() {
   const [cart, setCart] = useState<CartItem[]>([])
   const [cartOpen, setCartOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState<"spesial" | "menu">("spesial")
+  const [installPrompt, setInstallPrompt] = useState<
+    (Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }) | null
+  >(null)
   const [lastOrder, setLastOrder] = useState<OrderResult | null>(loadActiveOrder)
   const [toast, setToast] = useState<string | null>(null)
+
+  // Tangkap event install PWA di Android Chrome
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault()
+      setInstallPrompt(
+        e as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
+      )
+    }
+    window.addEventListener("beforeinstallprompt", onBeforeInstall)
+    return () => window.removeEventListener("beforeinstallprompt", onBeforeInstall)
+  }, [])
+
+  // Pantau posisi scroll untuk highlight menu nav aktif
+  useEffect(() => {
+    if (route !== "/") return
+    const onScroll = () => {
+      const menuEl = document.getElementById("menu")
+      if (!menuEl) return
+      const rect = menuEl.getBoundingClientRect()
+      setActiveSection(rect.top <= 180 ? "menu" : "spesial")
+    }
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [route])
+
+  const scrollToSection = (section: "spesial" | "menu") => {
+    setCartOpen(false)
+    setSearchOpen(false)
+    setActiveSection(section)
+    if (section === "spesial") {
+      window.scrollTo({ top: 0, behavior: "smooth" })
+      return
+    }
+    const target = document.getElementById("menu")
+    if (target) {
+      const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 72)
+      window.scrollTo({ top, behavior: "smooth" })
+    }
+  }
+
+  const handleInstallPwa = async () => {
+    if (!installPrompt) return
+    await installPrompt.prompt()
+    await installPrompt.userChoice.catch(() => {})
+    setInstallPrompt(null)
+  }
 
   const loadLiveMenu = useCallback(async () => {
     setLoadingMenu(true)
@@ -155,7 +206,11 @@ export function App() {
       {/* Floating Header */}
       <header className="fixed left-0 right-0 top-0 z-40 border-b border-white/10 bg-[#0b1710]/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <a href="#spesial" className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => scrollToSection("spesial")}
+            className="flex cursor-pointer items-center gap-3 text-left"
+          >
             <div className="grid h-10 w-10 place-items-center overflow-hidden rounded-xl bg-[#faf5ea] p-1 shadow">
               <img
                 src="/logo-teras-ufaira.png"
@@ -182,18 +237,41 @@ export function App() {
                 </span>
               </div>
             </div>
-          </a>
+          </button>
 
-          <nav className="hidden items-center gap-6 text-xs font-semibold uppercase tracking-wider text-[#dbe5de] sm:flex">
-            <a href="#spesial" className="transition hover:text-[#d4a853]">
+          <nav className="hidden items-center gap-6 text-xs font-semibold uppercase tracking-wider sm:flex">
+            <button
+              type="button"
+              onClick={() => scrollToSection("spesial")}
+              className={`cursor-pointer uppercase transition hover:text-[#d4a853] ${
+                activeSection === "spesial" ? "text-[#d4a853]" : "text-[#dbe5de]"
+              }`}
+            >
               Spesial
-            </a>
-            <a href="#menu" className="transition hover:text-[#d4a853]">
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection("menu")}
+              className={`cursor-pointer uppercase transition hover:text-[#d4a853] ${
+                activeSection === "menu" ? "text-[#d4a853]" : "text-[#dbe5de]"
+              }`}
+            >
               Daftar Menu
-            </a>
+            </button>
           </nav>
 
           <div className="flex items-center gap-2">
+            {installPrompt && (
+              <button
+                type="button"
+                onClick={handleInstallPwa}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#3ddc84]/40 bg-[#1e6b45]/30 px-3 py-1.5 text-[11px] font-bold text-[#9cf5c2] transition hover:bg-[#1e6b45]/50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Install App</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -246,9 +324,7 @@ export function App() {
               produk={produk}
               onAddProduk={(p) => handleAdd(p, "")}
               onSearch={() => setSearchOpen(true)}
-              onMenu={() => {
-                document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" })
-              }}
+              onMenu={() => scrollToSection("menu")}
             />
 
             {/* Emerald & Gold Marquee Ticker */}
@@ -329,20 +405,26 @@ export function App() {
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/15 bg-[#0b1710]/95 backdrop-blur-md sm:hidden"
       >
         <div className="grid grid-cols-4 px-2 py-1.5">
-          <a
-            href="#spesial"
-            className="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold text-[#d4a853]"
+          <button
+            type="button"
+            onClick={() => scrollToSection("spesial")}
+            className={`flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold transition ${
+              activeSection === "spesial" ? "text-[#d4a853]" : "text-[#a7b8ad]"
+            }`}
           >
             <Sparkles className="h-5 w-5" />
             <span>Spesial</span>
-          </a>
-          <a
-            href="#menu"
-            className="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold text-[#dbe5de]"
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection("menu")}
+            className={`flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold transition ${
+              activeSection === "menu" ? "text-[#d4a853]" : "text-[#a7b8ad]"
+            }`}
           >
             <UtensilsCrossed className="h-5 w-5" />
             <span>Menu</span>
-          </a>
+          </button>
           <button
             type="button"
             onClick={() => setSearchOpen(true)}

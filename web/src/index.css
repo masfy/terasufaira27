@@ -67,6 +67,22 @@ body {
   overflow-x: clip;
 }
 
+/* Sembunyikan tampilan scrollbar di semua browser namun tetap bisa di-scroll */
+html,
+body,
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 @keyframes tu-marquee {
   0% {
     transform: translateX(0%);
