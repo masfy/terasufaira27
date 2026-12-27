@@ -795,6 +795,7 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
                   <img
                     src={getDishArt(p.id, p.jenis_visual, p.foto_url)}
                     alt={p.nama}
+                    referrerPolicy="no-referrer"
                     className="h-14 w-14 shrink-0 rounded-xl bg-[#0b1710] object-contain p-1"
                   />
                   <div className="min-w-0 flex-1">

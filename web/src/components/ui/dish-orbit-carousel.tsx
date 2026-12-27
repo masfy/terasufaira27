@@ -498,7 +498,7 @@ export function DishOrbitCarousel({
         <div className="dsh-plates" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => (swipe.current = null)}>
           {dishes.map((d, i) => (
             <div key={i} ref={(el) => { orbits.current[i] = el }} className="dsh-orbit" aria-hidden={i !== index}>
-              <img src={d.image} alt={d.alt ?? d.title + " " + d.subtitle} width={245} height={245} draggable={false} />
+              <img src={d.image} alt={d.alt ?? d.title + " " + d.subtitle} width={245} height={245} draggable={false} referrerPolicy="no-referrer" />
             </div>
           ))}
         </div>
@@ -568,7 +568,7 @@ export function DishOrbitCarousel({
               {dishes.map((d, i) => (
                 <div key={i} className="dsh-th">
                   <button type="button" className="dsh-btn" aria-current={i === index ? "true" : undefined} onClick={() => go(i)}>
-                    <img src={d.image} alt="" width={56} height={56} draggable={false} />
+                    <img src={d.image} alt="" width={56} height={56} draggable={false} referrerPolicy="no-referrer" />
                     <span>{d.label ?? d.title + " " + d.subtitle}</span>
                   </button>
                 </div>

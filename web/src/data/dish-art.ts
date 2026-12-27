@@ -217,8 +217,21 @@ export const DISH_ART_BY_ID: Record<string, string> = {
   MN09: ART_TEH_YAKULT,
 }
 
+export function normalizeImageUrl(raw?: string): string {
+  const url = (raw || "").trim()
+  if (!url) return ""
+  if (url.includes("drive.google.com")) {
+    const fileMatch = url.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/)
+    const idMatch = url.match(/[?&]id=([a-zA-Z0-9_-]{10,})/)
+    const id = fileMatch?.[1] || idMatch?.[1]
+    if (id) return `https://lh3.googleusercontent.com/d/${id}=w1000`
+  }
+  return url
+}
+
 export function getDishArt(id: string, jenisVisual: "piring" | "gelas", fotoUrl?: string): string {
-  if (fotoUrl && fotoUrl.trim().length > 0) return fotoUrl.trim()
+  const cleanUrl = normalizeImageUrl(fotoUrl)
+  if (cleanUrl) return cleanUrl
   if (DISH_ART_BY_ID[id]) return DISH_ART_BY_ID[id]
   return jenisVisual === "gelas" ? ART_GELAS_GENERIC : ART_PIRING_GENERIC
 }

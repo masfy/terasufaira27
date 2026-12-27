@@ -81,6 +81,7 @@ export function TerasUfairaCarousel({
                   preview.produk.foto_url
                 )}
                 alt={preview.produk.nama}
+                referrerPolicy="no-referrer"
                 className="h-full w-full object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
               />
             </div>
