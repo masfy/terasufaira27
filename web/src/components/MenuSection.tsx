@@ -72,7 +72,7 @@ export function MenuSection({
     const isHabis = p.status === "habis" || (typeof p.stok === "number" && p.stok <= 0)
     if (!tokoBuka || isHabis) return
     if (typeof p.stok === "number" && qty >= p.stok) return
-    if (p.wajib_varian && p.varian.length > 0) {
+    if (p.varian.length > 0) {
       setVariantTarget(p)
       return
     }
@@ -195,7 +195,7 @@ export function MenuSection({
                       {p.stok! <= 5 ? `Sisa ${p.stok}` : `Stok ${p.stok}`}
                     </span>
                   )}
-                  {!isHabis && p.wajib_varian && (
+                  {!isHabis && p.varian.length > 0 && (
                     <span className="rounded-full bg-[#c45e34]/25 px-2 py-0.5 text-[10px] font-semibold text-[#ffd1be]">
                       Pilih Varian
                     </span>
@@ -256,10 +256,10 @@ export function MenuSection({
                       >
                         Habis
                       </button>
-                    ) : p.wajib_varian ? (
+                    ) : p.varian.length > 0 ? (
                       <button
                         type="button"
-                        disabled={!tokoBuka}
+                        disabled={!tokoBuka || stokPenuh}
                         onClick={() => handleAddClick(p)}
                         className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#1e6b45] px-2.5 py-1.5 text-[11px] font-bold text-[#faf5ea] transition hover:bg-[#278254] disabled:cursor-not-allowed disabled:opacity-50"
                       >
@@ -346,7 +346,7 @@ export function MenuSection({
               Pilih Varian {variantTarget.nama}
             </h3>
             <p className="mt-1 text-xs text-[#a7b8ad]">
-              {formatRupiah(variantTarget.harga)}/{variantTarget.satuan || "pcs"} • Wajib pilih satu sebelum masuk piring.
+              {formatRupiah(variantTarget.harga)}{variantTarget.satuan ? `/${variantTarget.satuan}` : ""} • {variantTarget.wajib_varian ? "Wajib pilih satu" : "Pilih varian rasa"} sebelum masuk {variantTarget.jenis_visual === "gelas" ? "gelas" : "piring"}.
             </p>
             <div className="mt-4 flex flex-col gap-2.5">
               {variantTarget.varian.map((v) => {

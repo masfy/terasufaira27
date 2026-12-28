@@ -181,10 +181,20 @@ export async function fetchMenu(): Promise<MenuResponse> {
   const res = await callGas<MenuResponse>("ambil_menu")
   return {
     ...res,
-    produk: (res.produk || []).map((p) => ({
-      ...p,
-      stok: typeof p.stok === "number" ? p.stok : null,
-    })),
+    produk: (res.produk || []).map((p) => {
+      const varianRaw = (p as unknown as { varian?: unknown }).varian
+      const varianArr = Array.isArray(varianRaw)
+        ? varianRaw.map((v) => String(v).trim()).filter(Boolean)
+        : String(varianRaw || "")
+            .split(/[,;]/)
+            .map((v) => v.trim())
+            .filter(Boolean)
+      return {
+        ...p,
+        varian: varianArr,
+        stok: typeof p.stok === "number" ? p.stok : null,
+      }
+    }),
   }
 }
 

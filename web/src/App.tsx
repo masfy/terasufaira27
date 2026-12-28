@@ -355,7 +355,7 @@ export function App() {
           <>
             <TerasUfairaCarousel
               produk={produk}
-              onAddProduk={(p) => handleAdd(p, "")}
+              onAddProduk={(p, varian = "") => handleAdd(p, varian)}
               onSearch={() => setSearchOpen(true)}
               onMenu={() => scrollToSection("menu")}
             />

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { X, ShoppingBag, Sparkles } from "lucide-react"
+import { Plus, X, ShoppingBag, Sparkles } from "lucide-react"
 import DishOrbitCarousel from "@/components/ui/dish-orbit-carousel"
 import {
   buildOrbitDishes,
@@ -11,7 +11,7 @@ import { getDishArt } from "@/data/dish-art"
 
 interface TerasUfairaCarouselProps {
   produk: Produk[]
-  onAddProduk: (produk: Produk) => void
+  onAddProduk: (produk: Produk, varian?: string) => void
   onSearch?: () => void
   onMenu?: () => void
 }
@@ -25,8 +25,20 @@ export function TerasUfairaCarousel({
   const entries = useMemo(() => buildOrbitDishes(produk), [produk])
   const dishes = useMemo(() => entries.map((e) => e.dish), [entries])
   const [preview, setPreview] = useState<OrbitDishEntry | null>(null)
+  const [variantTarget, setVariantTarget] = useState<Produk | null>(null)
 
   if (dishes.length === 0) return null
+
+  const handleOrderEntry = (p: Produk) => {
+    if (p.status === "habis") return
+    if (p.varian.length > 0) {
+      setPreview(null)
+      setVariantTarget(p)
+      return
+    }
+    onAddProduk(p, "")
+    setPreview(null)
+  }
 
   return (
     <section id="spesial" aria-label="Menu Spesial Teras Ufaira" className="relative">
@@ -40,7 +52,7 @@ export function TerasUfairaCarousel({
         }}
         onOrder={(_dish, idx) => {
           const entry = entries[idx]
-          if (entry) onAddProduk(entry.produk)
+          if (entry) handleOrderEntry(entry.produk)
         }}
         onSearch={onSearch}
         onMenu={onMenu}
@@ -133,19 +145,68 @@ export function TerasUfairaCarousel({
             <button
               type="button"
               disabled={preview.produk.status === "habis"}
-              onClick={() => {
-                onAddProduk(preview.produk)
-                setPreview(null)
-              }}
+              onClick={() => handleOrderEntry(preview.produk)}
               className="mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#d4a853] px-5 py-3 text-sm font-bold text-[#0b1710] transition hover:bg-[#e1ba68] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <ShoppingBag className="h-4 w-4" />
               {preview.produk.status === "habis"
                 ? "Menu Sedang Habis"
-                : preview.produk.jenis_visual === "gelas"
-                  ? "Tambah ke Gelas"
-                  : "Tambah ke Piring"}
+                : preview.produk.varian.length > 0
+                  ? "Pilih Varian Rasa"
+                  : preview.produk.jenis_visual === "gelas"
+                    ? "Tambah ke Gelas"
+                    : "Tambah ke Piring"}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Variant Picker Modal */}
+      {variantTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Pilih Varian ${variantTarget.nama}`}
+          onClick={() => setVariantTarget(null)}
+        >
+          <div
+            className="relative w-full max-w-sm rounded-3xl border border-white/15 bg-[#0f2017] p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setVariantTarget(null)}
+              aria-label="Tutup pilihan varian"
+              className="absolute right-4 top-4 grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-white/10 text-[#faf5ea] hover:bg-white/20"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <h3 className="text-lg font-bold text-[#faf5ea]">
+              Pilih Varian {variantTarget.nama}
+            </h3>
+            <p className="mt-1 text-xs text-[#a7b8ad]">
+              {formatRupiah(variantTarget.harga)}
+              {variantTarget.satuan ? `/${variantTarget.satuan}` : ""} •{" "}
+              {variantTarget.wajib_varian ? "Wajib pilih satu" : "Pilih varian rasa"} sebelum masuk{" "}
+              {variantTarget.jenis_visual === "gelas" ? "gelas" : "piring"}.
+            </p>
+            <div className="mt-4 flex flex-col gap-2.5">
+              {variantTarget.varian.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => {
+                    onAddProduk(variantTarget, v)
+                    setVariantTarget(null)
+                  }}
+                  className="flex cursor-pointer items-center justify-between rounded-2xl border border-white/15 bg-[#122419] px-4 py-3 text-sm font-semibold text-[#faf5ea] transition hover:border-[#d4a853] hover:bg-[#1a3324]"
+                >
+                  <span>{v}</span>
+                  <Plus className="h-4 w-4 text-[#d4a853]" />
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}

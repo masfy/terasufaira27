@@ -59,7 +59,7 @@ export function SearchModal({
   const handleSelectAdd = (p: Produk) => {
     const isHabis = p.status === "habis" || (typeof p.stok === "number" && p.stok <= 0)
     if (!tokoBuka || isHabis) return
-    if (p.wajib_varian && p.varian.length > 0) {
+    if (p.varian.length > 0) {
       setVariantTarget(p)
       return
     }
@@ -214,7 +214,7 @@ export function SearchModal({
                         {isHabis ? "Habis" : (
                           <>
                             <Plus className="h-3.5 w-3.5" />
-                            {p.wajib_varian ? "Varian" : "Tambah"}
+                            {p.varian.length > 0 ? "Varian" : "Tambah"}
                           </>
                         )}
                       </button>
